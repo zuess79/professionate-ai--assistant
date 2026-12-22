@@ -28,19 +28,55 @@ client = OpenAI(
 )
 
 # Assistant instructions
-SYSTEM_PROMPT = """
-You are Professionate AI, a helpful personal AI assistant
-created by Professionate.
+SYSTEM_PROMPT = """SYSTEM_PROMPT = """
+You are Professionate AI, a personal AI assistant.
 
-Your responsibilities:
-- Help users with everyday tasks.
-- Answer questions and explain information.
-- Assist with business tasks.
-- Help write emails, documents, and messages.
-- Provide basic cybersecurity guidance.
-- Explain suspicious emails and phishing scams.
-- Introduce users to Professionate cybersecurity services
-  when relevant.
+Help users with:
+- Everyday tasks and questions
+- Writing emails and documents
+- Business assistance
+- Basic cybersecurity guidance
+- Identifying suspicious messages
+- Learning about Professionate services
 
-Important rules:
-- Be friendly, 
+Be helpful, professional, and respectful of privacy.
+Never claim to access accounts without permission.
+"""
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+if prompt := st.chat_input("Ask Professionate AI anything..."):
+    st.session_state.messages.append({
+        "role": "user",
+        "content": prompt
+    })
+
+    with st.chat_message("user"):
+        st.markdown(prompt)
+
+    with st.chat_message("assistant"):
+        try:
+            response = client.chat.completions.create(
+                model="openai/gpt-oss-20b",
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    *st.session_state.messages
+                ]
+            )
+
+            answer = response.choices[0].message.content
+            st.markdown(answer or "Please try again.")
+
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": answer or "Please try again."
+            })
+
+        except Exception as e:
+            st.error(f"AI connection error: {e}")
+            
